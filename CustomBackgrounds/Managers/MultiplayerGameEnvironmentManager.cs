@@ -10,45 +10,58 @@ public class MultiplayerGameEnvironmentManager : IInitializable
     private GameObject?[] multiplayerPlatform = Array.Empty<GameObject>();
     private GameObject?[] multiplayerLighting = Array.Empty<GameObject>();
 
-    internal MultiplayerGameEnvironmentManager(PluginConfig pluginConfig)
+    private readonly GameObjectContext playerContext;
+
+    internal MultiplayerGameEnvironmentManager(PluginConfig pluginConfig, GameObjectContext playerContext)
     {
         this.pluginConfig = pluginConfig;
+        this.playerContext = playerContext;
     }
 
     public void Initialize()
     {
-        Transform? activePlayerController = (GameObject.Find("MultiplayerLocalActivePlayerController(Clone)") ?? GameObject.Find("MultiplayerDuelLocalActivePlayerController(Clone)"))?.transform;
-
-        if (activePlayerController == null)
-        {
-            Logger.Log.Error("activePlayerController is missing");
-
-            return;
-        }
+        // This manager is installed into the local active player's GameObjectContext, so its root is the
+        // MultiplayerLocalActivePlayerController / MultiplayerDuelLocalActivePlayerController instance.
+        // GameObject.Find can't be used here: it skips inactive objects and the player isn't active yet during Initialize.
+        Transform activePlayerController = this.playerContext.transform;
 
         this.multiplayerEnvironment = new[]
         {
-            activePlayerController.Find("IsActiveObjects/Construction/ConstructionL").gameObject,
-            activePlayerController.Find("IsActiveObjects/Construction/ConstructionR").gameObject,
-            activePlayerController.Find("IsActiveObjects/Lasers").gameObject,
-            activePlayerController.Find("IsActiveObjects/BigSmokePS").gameObject,
-            activePlayerController.Find("IsActiveObjects/DustPS").gameObject,
+            FindChild(activePlayerController, "IsActiveObjects/Construction/ConstructionL"),
+            FindChild(activePlayerController, "IsActiveObjects/Construction/ConstructionR"),
+            FindChild(activePlayerController, "IsActiveObjects/Lasers"),
+            FindChild(activePlayerController, "IsActiveObjects/BigSmokePS"),
+            FindChild(activePlayerController, "IsActiveObjects/DustPS"),
         };
 
         this.multiplayerPlatform = new[]
         {
-            activePlayerController.Find("IsActiveObjects/Construction/PlayersPlace").gameObject,
-            activePlayerController.Find("IsActiveObjects/PlatformEnd").gameObject,
+            FindChild(activePlayerController, "IsActiveObjects/Construction/PlayersPlace"),
+            FindChild(activePlayerController, "IsActiveObjects/PlatformEnd"),
         };
 
         this.multiplayerLighting = new[]
         {
-            activePlayerController.Find("IsActiveObjects/DirectionalLights").gameObject,
+            FindChild(activePlayerController, "IsActiveObjects/DirectionalLights"),
         };
 
         this.HideGameEnvironment(this.pluginConfig.HideGameEnvironment);
         this.HidePlatform(this.pluginConfig.HidePlatform);
         this.HideGameLighting(this.pluginConfig.HideGameLighting);
+    }
+
+    private static GameObject? FindChild(Transform root, string path)
+    {
+        Transform? child = root.Find(path);
+
+        if (child == null)
+        {
+            Logger.Log.Warn($"Could not find '{path}' under '{root.name}'");
+
+            return null;
+        }
+
+        return child.gameObject;
     }
 
     public void HideGameEnvironment(bool shouldHide)
