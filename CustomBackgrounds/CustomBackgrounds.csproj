@@ -76,7 +76,8 @@
         <EmbeddedResource Include="Settings\UI\Views\RightScreenMenu.bsml" />
         <EmbeddedResource Include="Resources\SkyboxMaterialAssetBundle" />
     </ItemGroup>
-    <Target Name="PostBuild" AfterTargets="PostBuildEvent">
+    <!-- Copies the plugin to the game and starts it. Skipped by modpack builds, which set DisableCopyToGame. -->
+    <Target Name="PostBuild" AfterTargets="PostBuildEvent" Condition="'$(DisableCopyToGame)' != 'True'">
         <Exec Command="copy &quot;$(ProjectDir)$(OutDir)$(ProjectName).dll&quot; &quot;$(BeatSaberDir)\Plugins\$(ProjectName).dll&quot;" />
         <Exec Command="explorer steam://rungameid/620980" />
     </Target>
